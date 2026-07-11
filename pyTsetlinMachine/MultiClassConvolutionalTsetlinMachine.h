@@ -58,6 +58,8 @@ struct MultiClassTsetlinMachine *CreateMultiClassTsetlinMachine(
 
 void mc_tm_initialize(struct MultiClassTsetlinMachine *mc_tm);
 
+void mc_tm_set_selective_penalization(struct MultiClassTsetlinMachine *mc_tm, int selective_penalization);
+
 void mc_tm_destroy(struct MultiClassTsetlinMachine *mc_tm);
 
 void mc_tm_initialize_random_streams(struct MultiClassTsetlinMachine *mc_tm, float s);

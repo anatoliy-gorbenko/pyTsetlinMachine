@@ -99,7 +99,9 @@ struct TsetlinMachine *CreateTsetlinMachine(
 	tm->weighted_clauses = weighted_clauses;
 
 	tm->max_included_literals = max_included_literals;
-	
+
+	tm->selective_penalization = 0;
+
 	tm_initialize(tm);
 
 	return tm;
@@ -129,6 +131,11 @@ void tm_initialize(struct TsetlinMachine *tm)
 	for (int k = 0; k < tm->number_of_ta_chunks; ++k) {
 		tm->drop_literal[k] = 0;
 	}
+}
+
+void tm_set_selective_penalization(struct TsetlinMachine *tm, int selective_penalization)
+{
+	tm->selective_penalization = selective_penalization;
 }
 
 void tm_destroy(struct TsetlinMachine *tm)
@@ -378,9 +385,34 @@ void tm_update_clauses(struct TsetlinMachine *tm, unsigned int *Xi, int class_su
 				}
 			} else {
 				// Type Ib Feedback
-				
-				for (int k = 0; k < tm->number_of_ta_chunks; ++k) {
-					tm_dec(tm, j, k, (~tm->drop_literal[k]) & tm->feedback_to_la[k]);
+
+				if (tm->selective_penalization > 0) {
+					// Selective penalization of Tsetlin Automata.
+					// Mode 1: demote only unmatching included TAs
+					//         (include action and literal == 0 in the sample).
+					// Mode 2: protect matching included TAs (include action and
+					//         literal == 1); unmatching included TAs and all
+					//         exclude-state TAs receive the classic ~1/s demotion.
+					// The clause matched no patch, so a random patch defines the
+					// sample literals (non-convolutional TM has a single patch).
+					int patch = (tm->number_of_patches > 1) ? (int)(fast_rand() % tm->number_of_patches) : 0;
+
+					for (int k = 0; k < tm->number_of_ta_chunks; ++k) {
+						unsigned int pos = j*tm->number_of_ta_chunks*tm->number_of_state_bits + k*tm->number_of_state_bits + tm->number_of_state_bits-1;
+
+						unsigned int mask;
+						if (tm->selective_penalization == 1) {
+							mask = ta_state[pos] & (~Xi[patch*tm->number_of_ta_chunks + k]);
+						} else {
+							mask = ~(ta_state[pos] & Xi[patch*tm->number_of_ta_chunks + k]);
+						}
+
+						tm_dec(tm, j, k, mask & (~tm->drop_literal[k]) & tm->feedback_to_la[k]);
+					}
+				} else {
+					for (int k = 0; k < tm->number_of_ta_chunks; ++k) {
+						tm_dec(tm, j, k, (~tm->drop_literal[k]) & tm->feedback_to_la[k]);
+					}
 				}
 			}
 		}

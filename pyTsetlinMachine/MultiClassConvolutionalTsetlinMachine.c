@@ -82,6 +82,13 @@ void mc_tm_initialize(struct MultiClassTsetlinMachine *mc_tm)
 	}
 }
 
+void mc_tm_set_selective_penalization(struct MultiClassTsetlinMachine *mc_tm, int selective_penalization)
+{
+	for (int i = 0; i < mc_tm->number_of_classes; i++) {
+		tm_set_selective_penalization(mc_tm->tsetlin_machines[i], selective_penalization);
+	}
+}
+
 void mc_tm_destroy(struct MultiClassTsetlinMachine *mc_tm)
 {
 	for (int i = 0; i < mc_tm->number_of_classes; i++) {

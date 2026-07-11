@@ -110,6 +110,9 @@ _lib.mc_tm_fit.argtypes = [mc_ctm_pointer, array_1d_uint, array_1d_uint, C.c_int
 _lib.mc_tm_initialize.restype = None                      
 _lib.mc_tm_initialize.argtypes = [mc_ctm_pointer] 
 
+_lib.mc_tm_set_selective_penalization.restype = None
+_lib.mc_tm_set_selective_penalization.argtypes = [mc_ctm_pointer, C.c_int]
+
 _lib.mc_tm_predict.restype = None                    
 _lib.mc_tm_predict.argtypes = [mc_ctm_pointer, array_1d_uint, array_1d_uint, C.c_int] 
 
@@ -568,8 +571,14 @@ class MultiClassTsetlinMachine():
 		s_range=False,
 		clause_drop_p = 0.0,
 		literal_drop_p = 0.0,
-		max_included_literals = None
+		max_included_literals = None,
+		selective_penalization = 0
 	):
+		self.mc_tm = None
+		self.itm = None
+		if int(selective_penalization) not in (0, 1, 2):
+			raise ValueError("selective_penalization must be 0 (classic), 1 (demote unmatching included TAs only) or 2 (protect matching included TAs, classic demotion otherwise)")
+		self.selective_penalization = int(selective_penalization)
 		self.number_of_clauses = number_of_clauses
 		self.number_of_clause_chunks = int((number_of_clauses-1)/32) + 1
 		self.number_of_state_bits = number_of_state_bits
@@ -618,6 +627,7 @@ class MultiClassTsetlinMachine():
 			self.literal_drop_p,
 			self.max_included_literals
 		)
+		_lib.mc_tm_set_selective_penalization(self.mc_tm, int(getattr(self, 'selective_penalization', 0)))
 		if self.indexed:
 			self.itm = _lib.CreateIndexedTsetlinMachine(self.mc_tm)
 		self.set_state(state['mc_tm_state'])
@@ -679,6 +689,8 @@ class MultiClassTsetlinMachine():
 				self.literal_drop_p,
 				self.max_included_literals
 			)
+
+		_lib.mc_tm_set_selective_penalization(self.mc_tm, self.selective_penalization)
 
 		if self.indexed:
 			if self.itm != None:

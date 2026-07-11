@@ -66,6 +66,13 @@ struct TsetlinMachine {
 	int weighted_clauses;
 
 	int max_included_literals;
+
+	/* Type Ib feedback mode:
+	   0 - classic (demote all TAs with prob. ~1/s);
+	   1 - demote only unmatching included TAs: include action & literal==0;
+	   2 - protect matching included TAs (include action & literal==1),
+	       classic ~1/s demotion for everything else. */
+	int selective_penalization;
 };
 
 struct TsetlinMachine *CreateTsetlinMachine(
@@ -83,6 +90,8 @@ struct TsetlinMachine *CreateTsetlinMachine(
 );
 
 void tm_initialize(struct TsetlinMachine *tm);
+
+void tm_set_selective_penalization(struct TsetlinMachine *tm, int selective_penalization);
 
 void tm_destroy(struct TsetlinMachine *tm);
 
